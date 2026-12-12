@@ -400,7 +400,11 @@ struct DivergenceGutter: View {
         if let stats, !stats.isEmpty {
             SidebarDivergenceGutter(ahead: stats.ahead, behind: stats.behind,
                 hasUncommittedChanges: stats.hasUncommittedChanges,
-                aheadColor: Self.aheadColor(theme), behindColor: (theme?.foreground ?? .primary).opacity(0.75))
+                aheadColor: Self.aheadColor(theme), behindColor: (theme?.foreground ?? .primary).opacity(0.75),
+                behindDefault: stats.behindDefault, mergeInProgress: stats.mergeInProgress == true)
+                .accessibilityHint(SidebarDivergenceGutter.attentionNote(
+                    behindDefault: stats.behindDefault, defaultRef: nil, mergeInProgress: stats.mergeInProgress == true
+                ) ?? "")
         }
     }
 }

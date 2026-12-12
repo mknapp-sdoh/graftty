@@ -15,7 +15,9 @@ public extension WorktreeStats {
             uncommittedInsertions: hasUncommittedChanges || uncommittedInsertions > 0 ? uncommittedInsertions : nil,
             uncommittedDeletions: hasUncommittedChanges || uncommittedDeletions > 0 ? uncommittedDeletions : nil,
             branchInsertions: branchInsertions,
-            branchDeletions: branchDeletions
+            branchDeletions: branchDeletions,
+            behindDefault: behindDefault,
+            mergeInProgress: mergeInProgress ? true : nil
         )
     }
 }

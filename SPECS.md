@@ -1884,6 +1884,10 @@ This file is generated from `@spec` annotations in `Sources/` and `Tests/`. Do n
 
 **DIVERGE-1.7** While an ordinary iPad sidebar row outside Needs you has Git divergence or uncommitted changes, the application shall show the ahead, behind and dirty indicators at the trailing edge of its status line unless the row offers to remove a merged worktree.
 
+**DIVERGE-1.8** While a worktree is at least 50 commits behind its default branch, the Mac and iPad sidebar rows shall show the behind count in an attention color and name the number of commits behind the default branch in hover or accessibility text.
+
+**DIVERGE-1.9** While a worktree has a merge in progress, the Mac and iPad sidebar rows shall lead the divergence indicator with a merge marker in the attention color, even when the worktree has no other divergence, and explain in hover or accessibility text that the merge must be finished or aborted.
+
 ### DIVERGE-2.x — Origin Default Branch Resolution
 
 **DIVERGE-2.1** The application shall resolve each repository's default branch name by running `git symbolic-ref --short refs/remotes/origin/HEAD` and stripping the `origin/` prefix from the result.
@@ -1907,6 +1911,10 @@ This file is generated from `@spec` annotations in `Sources/` and `Tests/`. Do n
 **DIVERGE-3.4** All git computation for divergence indicators shall run off the main thread and shall not block the UI.
 
 **DIVERGE-3.5** Divergence counts and the uncommitted-changes flag shall be held in memory only and shall not be written to `state.json`.
+
+**DIVERGE-3.6** When computing divergence, the application shall count the commits on the default ref that HEAD lacks, reusing the behind count when the default ref is the only upstream ref and otherwise running `git rev-list --count <defaultRef> ^HEAD`, so pushes to the branch's own upstream do not count as falling behind the default branch.
+
+**DIVERGE-3.7** While MERGE_HEAD exists in a worktree's own Git directory, including a linked worktree's, the application shall report a merge in progress, found without spawning Git, and carry it to paired clients.
 
 ### DIVERGE-4.x — Refresh Triggers
 

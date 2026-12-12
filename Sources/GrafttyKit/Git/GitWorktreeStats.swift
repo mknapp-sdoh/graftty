@@ -45,6 +45,15 @@ public struct WorktreeStats: Equatable, Sendable {
     /// for test fixtures that pre-build stats without going through
     /// compute; production always populates it.
     public let upstreamRefs: UpstreamRefs?
+    /// @spec DIVERGE-3.6
+    /// Commits on the default ref alone (`upstreamRefs.defaultRef`) that
+    /// HEAD lacks, apart from pushes to the branch's own upstream. Nil for
+    /// fixtures built without compute.
+    public let behindDefault: Int?
+    /// @spec DIVERGE-3.7
+    /// True while the worktree has a merge waiting to be concluded
+    /// (MERGE_HEAD exists), such as one an automatic pull left behind.
+    public let mergeInProgress: Bool
 
     public init(
         ahead: Int,
@@ -56,7 +65,9 @@ public struct WorktreeStats: Equatable, Sendable {
         uncommittedDeletions: Int = 0,
         branchInsertions: Int? = nil,
         branchDeletions: Int? = nil,
-        upstreamRefs: UpstreamRefs? = nil
+        upstreamRefs: UpstreamRefs? = nil,
+        behindDefault: Int? = nil,
+        mergeInProgress: Bool = false
     ) {
         self.ahead = ahead
         self.behind = behind
@@ -68,10 +79,12 @@ public struct WorktreeStats: Equatable, Sendable {
         self.branchInsertions = branchInsertions
         self.branchDeletions = branchDeletions
         self.upstreamRefs = upstreamRefs
+        self.behindDefault = behindDefault
+        self.mergeInProgress = mergeInProgress
     }
 
     public var isEmpty: Bool {
-        ahead == 0 && behind == 0 && insertions == 0 && deletions == 0 && !hasUncommittedChanges
+        ahead == 0 && behind == 0 && insertions == 0 && deletions == 0 && !hasUncommittedChanges && !mergeInProgress
     }
 }
 
@@ -86,6 +99,7 @@ final class GitCommitStatsCache: @unchecked Sendable {
     struct Counts: Sendable {
         let ahead: Int
         let behind: Int
+        let behindDefault: Int
         let diff: (insertions: Int, deletions: Int)
         let branchDiff: (insertions: Int, deletions: Int)?
     }
@@ -450,6 +464,7 @@ public enum GitWorktreeStats {
         func committed(head: String, refs: UpstreamRefs) async throws -> GitCommitStatsCache.Counts {
             let ahead: Int
             let behind: Int
+            let behindDefault: Int
             if refs.branchRef == nil {
                 // One ref: the symmetric difference splits into exactly the two
                 // one-sided counts, so a single child answers both.
@@ -460,6 +475,7 @@ public enum GitWorktreeStats {
                     throw GitWorktreeStatsError.unparseableRevList(output)
                 }
                 (ahead, behind) = (counts.left, counts.right)
+                behindDefault = behind
             } else {
                 let allRefs = refs.all
                 let behindOutput = try await git(["rev-list", "--count"] + allRefs + ["^\(head)"])
@@ -471,6 +487,11 @@ public enum GitWorktreeStats {
                     throw GitWorktreeStatsError.unparseableRevList(aheadOutput)
                 }
                 (ahead, behind) = (aheadCount, behindCount)
+                let defaultOutput = try await git(["rev-list", "--count", refs.defaultRef, "^\(head)"])
+                guard let defaultCount = parseSingleCount(defaultOutput) else {
+                    throw GitWorktreeStatsError.unparseableRevList(defaultOutput)
+                }
+                behindDefault = defaultCount
             }
 
             // Lines: use the worktree's own branch upstream when present,
@@ -484,7 +505,7 @@ public enum GitWorktreeStats {
             } else {
                 branchDiff = diff
             }
-            return .init(ahead: ahead, behind: behind, diff: diff, branchDiff: branchDiff)
+            return .init(ahead: ahead, behind: behind, behindDefault: behindDefault, diff: diff, branchDiff: branchDiff)
         }
 
         // Porcelain v2 quotes filenames containing newlines. Only non-header
@@ -530,8 +551,24 @@ public enum GitWorktreeStats {
             uncommittedDeletions: uncommitted.deletions,
             branchInsertions: counts.branchDiff?.insertions ?? counts.diff.insertions,
             branchDeletions: counts.branchDiff?.deletions ?? counts.diff.deletions,
-            upstreamRefs: upstreamRefs
+            upstreamRefs: upstreamRefs,
+            behindDefault: counts.behindDefault,
+            mergeInProgress: hasMergeInProgress(worktreePath: worktreePath)
         )
+    }
+
+    /// Looks for MERGE_HEAD (DIVERGE-3.7) in the worktree's own Git directory, which a
+    /// linked worktree names in its `.git` file, without spawning Git.
+    static func hasMergeInProgress(worktreePath: String) -> Bool {
+        let dotGit = worktreePath + "/.git"
+        var gitDirectory = dotGit
+        if let pointer = try? String(contentsOfFile: dotGit, encoding: .utf8), pointer.hasPrefix("gitdir: ") {
+            gitDirectory = GitdirResolver.resolve(
+                rawGitdir: String(pointer.dropFirst(8)).trimmingCharacters(in: .whitespacesAndNewlines),
+                worktreePath: worktreePath
+            )
+        }
+        return FileManager.default.fileExists(atPath: gitDirectory + "/MERGE_HEAD")
     }
 }
 

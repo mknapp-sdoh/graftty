@@ -834,7 +834,9 @@ struct RemoteMacsSection: View {
                 behind: $0.behind,
                 insertions: $0.insertions ?? 0,
                 deletions: $0.deletions ?? 0,
-                hasUncommittedChanges: $0.hasUncommittedChanges
+                hasUncommittedChanges: $0.hasUncommittedChanges,
+                behindDefault: $0.behindDefault,
+                mergeInProgress: $0.mergeInProgress == true
             )
         }
     }

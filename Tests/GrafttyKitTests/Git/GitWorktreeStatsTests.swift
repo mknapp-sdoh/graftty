@@ -606,6 +606,8 @@ struct GitWorktreeStatsRevListTests {
                       output: .init(stdout: "3\n", stderr: "", exitCode: 0))
         executor.stub(command: "git", args: ["rev-list", "--count", "HEAD", "^origin/main", "^origin/feature"],
                       output: .init(stdout: "2\n", stderr: "", exitCode: 0))
+        executor.stub(command: "git", args: ["rev-list", "--count", "origin/main", "^HEAD"],
+                      output: .init(stdout: "1\n", stderr: "", exitCode: 0))
         Self.stubDiffAndStatus(executor, diffBase: "origin/feature")
 
         let stats = try await GitWorktreeStats.compute(
@@ -617,7 +619,8 @@ struct GitWorktreeStatsRevListTests {
 
         #expect(stats.ahead == 2)
         #expect(stats.behind == 3)
-        #expect(executor.invocations.filter { $0.args.first == "rev-list" }.count == 2)
+        // The third child is DIVERGE-3.6's default-only behind count.
+        #expect(executor.invocations.filter { $0.args.first == "rev-list" }.count == 3)
     }
 
     @Test func singleRefRejectsMalformedLeftRightOutput() async throws {

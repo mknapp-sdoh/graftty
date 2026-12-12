@@ -58,6 +58,12 @@ public struct WorktreeWireStats: Codable, Sendable, Hashable {
     /// tooltip on macOS; iOS may surface it via accessibility or a
     /// long-press affordance.
     public let baseRef: String?
+    /// Commits on the default branch alone that the worktree lacks
+    /// (DIVERGE-3.6). Older hosts omit it.
+    public let behindDefault: Int?
+    /// True while a merge waits to be concluded (DIVERGE-3.7). Older
+    /// hosts omit it.
+    public let mergeInProgress: Bool?
 
     public init(
         ahead: Int,
@@ -69,7 +75,9 @@ public struct WorktreeWireStats: Codable, Sendable, Hashable {
         uncommittedInsertions: Int? = nil,
         uncommittedDeletions: Int? = nil,
         branchInsertions: Int? = nil,
-        branchDeletions: Int? = nil
+        branchDeletions: Int? = nil,
+        behindDefault: Int? = nil,
+        mergeInProgress: Bool? = nil
     ) {
         self.ahead = ahead
         self.behind = behind
@@ -81,10 +89,12 @@ public struct WorktreeWireStats: Codable, Sendable, Hashable {
         self.uncommittedDeletions = uncommittedDeletions
         self.branchInsertions = branchInsertions
         self.branchDeletions = branchDeletions
+        self.behindDefault = behindDefault
+        self.mergeInProgress = mergeInProgress
     }
 
     public var isEmpty: Bool {
-        ahead == 0 && behind == 0 && !hasUncommittedChanges
+        ahead == 0 && behind == 0 && !hasUncommittedChanges && mergeInProgress != true
     }
 
     /// Total code diff across the branch plus live uncommitted edits, or nil when zero/unavailable.

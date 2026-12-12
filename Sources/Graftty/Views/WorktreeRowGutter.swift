@@ -22,7 +22,8 @@ struct WorktreeRowGutter: View {
                 ahead: stats.ahead,
                 behind: stats.behind,
                 hasUncommittedChanges: stats.hasUncommittedChanges,
-                aheadColor: Self.aheadColor(theme), behindColor: theme.foreground.opacity(0.75)
+                aheadColor: Self.aheadColor(theme), behindColor: theme.foreground.opacity(0.75),
+                behindDefault: stats.behindDefault, mergeInProgress: stats.mergeInProgress
             )
             .help(tooltip(stats))
         }
@@ -49,10 +50,13 @@ struct WorktreeRowGutter: View {
         if s.hasUncommittedChanges {
             parts.append("uncommitted changes")
         }
-        let body = parts.joined(separator: ", ")
+        var body = parts.joined(separator: ", ")
         if let baseRef, !baseRef.isEmpty, !body.isEmpty {
-            return "\(body) vs. \(baseRef)"
+            body = "\(body) vs. \(baseRef)"
         }
-        return body
+        guard let note = SidebarDivergenceGutter.attentionNote(
+            behindDefault: s.behindDefault, defaultRef: s.upstreamRefs?.defaultRef, mergeInProgress: s.mergeInProgress
+        ) else { return body }
+        return body.isEmpty ? note : "\(body)\n\(note)"
     }
 }
