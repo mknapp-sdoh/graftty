@@ -87,6 +87,7 @@ struct BreadcrumbBar: View {
             HeaderPortChipsView(chips: portChips, theme: theme, onOpen: onOpenPort)
                 .worktreeHeaderWashText()
             Spacer(minLength: 4)
+            ClaudeUsageHeaderLabel(theme: theme)
             if onToggleContext != nil || previewWorktreePath != nil {
                 HStack(spacing: 2) {
                     if let previewWorktreePath {

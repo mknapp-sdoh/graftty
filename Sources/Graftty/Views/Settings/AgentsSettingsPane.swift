@@ -29,6 +29,8 @@ struct AgentsSettingsPane: View {
     @State private var showingManualCommands = false
     @State private var manualCommands = ""
     @State private var manualCommandsError: String?
+    @AppStorage(SettingsKeys.showClaudeWeeklyUsage) private var showClaudeWeeklyUsage = false
+    @State private var claudeUsageStatus: String?
     @State private var copiedManualCommands = false
     private let automaticUpdate = AgentPluginAutomaticUpdate.shared
 
@@ -69,6 +71,29 @@ struct AgentsSettingsPane: View {
             SettingsKeys.teamPrompt,
             store: defaults
         )
+    }
+
+    /// LAYOUT-1.20: installs or removes Graftty's status line recorder and
+    /// says what happened, including how to chain an existing status line.
+    static func applyClaudeUsageSetting(_ enabled: Bool) -> String? {
+        let helper = Bundle.main.bundleURL.appendingPathComponent("Contents/Helpers/graftty").path
+        do {
+            guard enabled else {
+                return try ClaudeStatusLineInstaller.uninstall()
+                    ? "Removed Graftty's Claude status line." : nil
+            }
+            switch try ClaudeStatusLineInstaller.install(helperPath: helper) {
+            case .installed:
+                return "Set your Claude status line to Graftty's recorder. Start a Claude session to see the figure."
+            case .alreadyInstalled:
+                return nil
+            case .occupied(let command):
+                let chained = "\(ClaudeStatusLineInstaller.command(helperPath: helper)) --then '\(command.replacingOccurrences(of: "'", with: "'\\''"))'"
+                return "Your Claude status line is already set, so Graftty left it alone. To keep it and record usage, set statusLine.command in ~/.claude/settings.json to:\n\(chained)"
+            }
+        } catch {
+            return "Could not update ~/.claude/settings.json: \(error.localizedDescription)"
+        }
     }
 
     var body: some View {
@@ -251,6 +276,25 @@ struct AgentsSettingsPane: View {
                 }
                 .font(.caption)
                 .foregroundStyle(.secondary)
+            }
+
+            Section {
+                Toggle("Show Claude weekly usage in the window header", isOn: $showClaudeWeeklyUsage)
+                    .onChange(of: showClaudeWeeklyUsage) { _, enabled in
+                        claudeUsageStatus = Self.applyClaudeUsageSetting(enabled)
+                    }
+                if let claudeUsageStatus {
+                    Text(claudeUsageStatus)
+                        .font(.caption)
+                        .textSelection(.enabled)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+            } header: {
+                Text("Claude usage")
+            } footer: {
+                Text("Claude Code reports plan usage only to its status line, so Graftty sets your Claude status line to record it. It does so only when you have none. The figure updates while a Claude session runs.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
             }
         }
         .formStyle(.grouped)

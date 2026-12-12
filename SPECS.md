@@ -46,6 +46,8 @@ This file is generated from `@spec` annotations in `Sources/` and `Tests/`. Do n
 
 **LAYOUT-1.19** When the Mac breadcrumb renders an unchanged local selection and recent history, the application shall reuse their repository labels and update them when the worktrees or default branch change.
 
+**LAYOUT-1.20** While the user has opted in to Claude weekly usage and a weekly figure has been recorded, the window header shall show it at its trailing end as `Week <percent>% · resets <month day>`, followed by the reading's age once it is ten minutes old.
+
 ### LAYOUT-2.x — Sidebar — Repository List
 
 **LAYOUT-2.1** While project navigation is visible, the application shall display an ordered project rail beside the selected project's worktrees and offer a global attention queue.
@@ -6769,6 +6771,12 @@ This file is generated from `@spec` annotations in `Sources/` and `Tests/`. Do n
 **AGENT-6.317** When a live Antigravity conversation pauses on a waiting step with a requested permission or user interaction, the application shall raise Needs Attention for that pane and flip its liveness out of busy, and shall clear that attention and restore liveness when the waiting step settles or the conversation leaves the waiting state.
 
 **AGENT-6.318** While an exited agent offers recovery, the header shall distinguish resuming a saved conversation from resending the task, omit unavailable restart actions, and keep New agent and Close accessible in narrow panes.
+
+**AGENT-6.321** When Claude Code runs Graftty's status line recorder, the application shall record the seven-day and five-hour rate limits from its input, each with its used percentage and reset time, and record nothing when the input carries no rate limits.
+
+**AGENT-6.322** When the user opts in to Claude weekly usage, the application shall set Claude Code's user status line to Graftty's recorder only if no status line is set, leave an existing one unchanged and report it for chaining, and on opting out remove the status line only if it is Graftty's unchained recorder.
+
+**AGENT-6.323** When the application writes Claude Code's user settings file, it shall write through a symbolic link to the file it names, keep that file's permissions, and create a new settings file readable only by its owner.
 
 ## CLI — CLI
 

@@ -7,6 +7,7 @@ enum SettingsKeys {
     static let worktreeAutoSleepMinutes = WorktreeSleepPreferences.minutesKey
     static let rememberRemoteApprovals = "rememberRemoteApprovals"
     static let keepMacAwake              = "keepMacAwake"
+    static let showClaudeWeeklyUsage = "showClaudeWeeklyUsage"
     static let suppressFullDiskAccessPrompt = "suppressFullDiskAccessPrompt"
     static let agentPluginInstallOfferRevision = "agentPluginInstallOfferRevision"
     static let agentPluginInstalledRevision = "agentPluginInstalledRevision"
