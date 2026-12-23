@@ -6144,6 +6144,8 @@ This file is generated from `@spec` annotations in `Sources/` and `Tests/`. Do n
 
 **AGENT-3.58** When Needs Attention submits an answer or explanation request to a stopped Codex pane through the terminal, the host shall send the text as a bracketed paste followed by one Return.
 
+**AGENT-3.59** When a permission prompt surfaces inside a Claude subagent, the application shall raise needs-input attention on the parent session's pane, keep it while the parent or another subagent makes progress, and clear it when that subagent makes progress or the parent stops with no subagents running.
+
 ### AGENT-4.x
 
 **AGENT-4.1** When `graftty notify` is given `--session <zmx-session>`, the application shall target that pane's attention overlay.
