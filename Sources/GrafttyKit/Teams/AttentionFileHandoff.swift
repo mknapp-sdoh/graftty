@@ -28,6 +28,7 @@ public struct AttentionFileStopEvent: Codable, Sendable {
     public var turnID: String? = nil
     // Optional so stop files queued by older CLIs remain readable.
     public var subagentsRunning: Bool? = nil
+    public var agentsInFlight: Bool? = nil
 }
 
 /// The CLI publishes this independently of the provider's eventual Stop.
@@ -366,6 +367,7 @@ public struct AttentionFileHandoff: Sendable {
         stopHookActive: Bool,
         turnID: String? = nil,
         subagentsRunning: Bool = false,
+        agentsInFlight: Bool? = nil,
         stoppedAt: Date = Date()
     ) throws -> AttentionFileStopAction {
         try ensureDirectory()
@@ -373,7 +375,7 @@ public struct AttentionFileHandoff: Sendable {
         defer { withExtendedLifetime(lease) {} }
         let marker = agentID != nil || sessionID != nil || turnID != nil
             ? markerURL(worktree: worktree, agentID: agentID, sessionID: sessionID) : nil
-        let completedTurn = Self.completedTurn(turnID, subagentsRunning: subagentsRunning)
+        let completedTurn = Self.completedTurn(turnID, subagentsRunning: subagentsRunning || agentsInFlight == true)
         if let marker, readText(marker, limit: 65_536) == completedTurn {
             return .queued
         }
@@ -411,7 +413,8 @@ public struct AttentionFileHandoff: Sendable {
             stoppedAt: stoppedAt,
             recapReportedAt: published?.reportedAt,
             turnID: turnID,
-            subagentsRunning: subagentsRunning ? true : nil
+            subagentsRunning: subagentsRunning ? true : nil,
+            agentsInFlight: agentsInFlight
         )
         try enqueueStop(event)
         if let agentID { completeCheck(worktree: worktree, agentID: agentID, reportedAt: published?.reportedAt) }
